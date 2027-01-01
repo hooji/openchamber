@@ -67,6 +67,10 @@ member's assignment, because the server starts a squad session without
 `openchamber.guidance`. A lead has its own rule. An agent that may not call
 `openchamber` gets no `openchamber.guidance`, so this rule does not reach it.
 
+[The prompts behind manager-agent systems](../../../../../docs/AGENT_PROMPTS.md)
+shows which session reads which of these texts and how other projects word the
+same rules.
+
 The brief directory watcher updates team rules with instruction writes only.
 There is no message or wake. A worker sees a change on its next step. Keep
 the file around 1,000 characters because every edit adds the whole changed
