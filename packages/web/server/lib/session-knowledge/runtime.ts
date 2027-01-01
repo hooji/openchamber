@@ -16,6 +16,7 @@ import { hasMessage, isNonEmptyString, isOpenChamberMetadata, isSessionMetadata,
 import { z } from 'zod';
 import type { PinCopy } from './contracts.js';
 
+import { OUTSIDE_TEXT_GUIDANCE } from './outside-text.js';
 import { UI_BLOCKS_ASKING_GUIDANCE, UI_BLOCKS_GUIDANCE } from './ui-blocks-guidance.js';
 import { leadGuidance } from '../session-lead/guidance.js';
 import { readLead } from '../session-lead/metadata.js';
@@ -228,7 +229,7 @@ export const buildKnowledgeEntries = ({ notes, plans, memory, linking = false, n
     [KNOWLEDGE_ENTRY_KEYS.memory]: truncate(buildMemoryBlock(memory)),
     [KNOWLEDGE_ENTRY_KEYS.guidance]: linking ? [
       SESSION_LINK_GUIDANCE, WAIT_GUIDANCE,
-      ...(isLead ? [] : [DISPATCH_GUIDANCE, WAKE_REPLY_GUIDANCE]),
+      ...(isLead ? [] : [DISPATCH_GUIDANCE, WAKE_REPLY_GUIDANCE, OUTSIDE_TEXT_GUIDANCE]),
     ].join('\n\n') : '',
     [KNOWLEDGE_ENTRY_KEYS.naming]: linking && naming ? WORK_NAME_GUIDANCE : '',
     [KNOWLEDGE_ENTRY_KEYS.render]: rendering ? [

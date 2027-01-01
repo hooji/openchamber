@@ -147,6 +147,9 @@ a remote follow-up, replaces the session's authority before the prompt so a
 reused worker cannot carry a previous task's grant into the next one. The
 worker can reread it in `squad.result`. Team rules reach workers through
 session instructions. Squad knowledge holds findings for the squad.
+Rules for every member belong in the assignment (`workerLimits`): the server
+starts a squad session without the `openchamber.guidance` entry. Only a prompt
+the user writes there or an agent sends with `session.send` adds it.
 
 Coordinators and members supply a `title` of three to six words in the
 language of the outcome. The server derives missing titles from the first
@@ -352,6 +355,8 @@ without a parking flag retain the implicit wait for jobs seen on attach.
 The server rejects cycles through task dependencies and teammate waits.
 When all open members park, the coordinator receives their needs and the
 six-pass rule applies to unchanged needs regardless of elapsed time.
+A squad without a coordinator sends its owner no such notice, so a member asks
+for a decision with `needs-decision`, never with `waiting`.
 The board flags waits over ten minutes. Board and status count queued and parked members as waiting,
 and active turns and members waiting on live jobs as working.
 
@@ -475,7 +480,12 @@ can consume a negative audit, `pass` requires a positive verdict, and
 `accepted` (the default) accepts passing work automatically. Explicit
 checks and owner approval still gate integration under all three conditions.
 Only `verifies` requests an independent check in new squads. Older squads
-keep their special handling of the `verify` role.
+keep their special handling of the `verify` role. A check with `verifies` reads
+what its author was asked: brief, phases, acceptance, authority, finding, and
+the last answer and correction. The author's report cannot show what was left
+out, and the brief alone would fail work that follows a later answer. A task
+keeps only its last answer and correction, and no message sent to its author,
+so the check names any other change in the report and does not fail the work for it.
 `verifies` adds a gate to work depending on either the author or its verifier.
 To insert a step, the coordinator re-sends the unstarted check under its key
 with `verifies` naming the author and `dependsOn` naming the step. That step
