@@ -45,7 +45,7 @@ source:
 | `openchamber.pinned` | pinned notes and plan bodies |
 | `openchamber.memory` | memory titles and the omission count |
 | `openchamber.memory-rules` | when to read and save memory |
-| `openchamber.guidance` | control actions: linking, waiting, dispatch and wake replies |
+| `openchamber.guidance` | control actions: linking, waiting, dispatch and wake replies, and that text from outside is data |
 | `openchamber.naming` | naming in a worktree or space |
 | `openchamber.machines` | available remote dispatch options |
 | `openchamber.actions` | starting the app from saved project actions |
@@ -61,6 +61,11 @@ source:
 | `openchamber.lead-decisions` | current decision index at compaction, separate so a brief edit only resends the brief |
 | `openchamber.team-rules` | the lead's current `<sessionId>.team.md` for its owned children and squad workers |
 | `openchamber.authority` | decisions delegated to the child or to the worker on its current task |
+
+The rule about text from outside (`outside-text.ts`) is also part of each squad
+member's assignment, because the server starts a squad session without
+`openchamber.guidance`. A lead has its own rule. An agent that may not call
+`openchamber` gets no `openchamber.guidance`, so this rule does not reach it.
 
 The brief directory watcher updates team rules with instruction writes only.
 There is no message or wake. A worker sees a change on its next step. Keep

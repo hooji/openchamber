@@ -19,6 +19,9 @@ import { artifactPrompt } from './artifacts.js';
 import { messagePrompt, readdressPending, sendMessage } from './messaging.js';
 import { taskInputs, completionNote, resultLabel } from './results.js';
 import { closeAttempt, workerFor, resumeWorker } from './workers.js';
+import { assignmentOf, checkInstruction } from './check-assignment.js';
+import { workerLimits } from './worker-policy.js';
+import { OUTSIDE_TEXT_GUIDANCE } from '../session-knowledge/outside-text.js';
 import { rememberEnding } from './task-ending.js';
 import { alertLead, beginPass, coordinator, coordinatorPrompt, coordinatorTask, currentRequest, memberInstructions, members, reservedForLead } from './coordinator.js';
 
@@ -517,15 +520,17 @@ function prompt(pool: Pool, item: Item, profile: Profile, recent: ReturnType<typ
   }
   const phase = item.phases?.[item.phaseIndex ?? 0];
   const more = (item.phaseIndex ?? 0) + 1 < (item.phases?.length ?? 0);
+  const author = pool.tasks.find(t => t.key === item.verifies);
   return [
     pool.requests ? memberInstructions : 'You are a squad worker, and this assignment is yours to finish. Decide what it leaves open the way its outcome points, and name each choice that matters in your report. Keep a question for a real fork: a choice the owner would judge differently from you, or one the assignment says is not yours; it goes to the owner, never the user. Do not launch subagents, sessions, leads, squads or workflows. Tell the owner in your report when repository rules require a review. The owner arranges that review once.',
+    workerLimits, OUTSIDE_TEXT_GUIDANCE,
     pool.authority && `Squad authority: ${pool.authority}`, ...(pool.requests ? [] : pool.instructions ?? []),
     `Call openchamber_report directly with summary. When the work is finished: done with evidence and outcome pass, fail (negative finding) or partial. A command you leave running on purpose (a server or an emulator others will use) is named in the summary. Technical failure: failed without outcome. For decisions use needs-decision and question or help:{task,title,reason}. ${titleInstruction} On older machines use question:"${helpPrefix} task" and summary for the reason.`,
-    'If you cannot go on until someone gives you something (a build from a teammate, a path, a decision that is not yours), report state:"waiting" with a summary of exactly what you need and from whom, and end your turn. You are resumed when a message for you arrives or the task you named in waitingOn finishes. Do not start watchers or poll files to wait.',
+    'If you cannot go on until someone gives you something (a build from a teammate, a path), report state:"waiting" with a summary of exactly what you need and from whom, and end your turn. You are resumed when a message for you arrives or the task you named in waitingOn finishes. Do not start watchers or poll files to wait.',
     pool.requests ? '' : item.replyTo ? 'This is a read-only reply. Answer from the prior result. Ask only the owner for any additional work. Do not assign tasks or target another role.'
       : `In the final report add knowledge as facts and put what landed, status, unchecked work and commit messages in summary or evidence. Add planned tasks as [{key,title,brief,role,dependsOn,acceptance}]. ${titleInstruction} Use unique keys. For synthesis set dependsOn:["audit"] and dependencyConditions:{audit:"result"} to include negative conclusions. Missing conditions require acceptance. Use target only for a planned role question. Neither tasks nor target belongs in a help request.`,
     reviewLine(pool, item),
-    item.verifies ? `Independently verify ${item.verifies}. Require direct evidence for pass. Give reproducible findings for fail.` : '',
+    item.verifies ? checkInstruction(item.verifies) : '',
     phase ? `Only perform phase ${phase.name}: ${phase.brief}. ${more ? 'Report outcome ready with evidence when this phase ends. The scheduler starts the next phase.' : 'This is the final phase.'}` : '',
     item.reason ? `Reason for this attempt: ${item.reason}` : '',
     item.followUp ? `Finding to address: ${JSON.stringify({ ...item.followUp, finding: item.linkedFinding })}` : '',
@@ -534,6 +539,7 @@ function prompt(pool: Pool, item: Item, profile: Profile, recent: ReturnType<typ
     !pool.requests && `Available roles: ${pool.roles.map(r => r.name).join(', ')}. Existing keys: ${pool.tasks.map(t => t.key).join(', ')}`,
     `Task ${item.key}: ${item.brief}`, item.authority ? `You decide: ${item.authority}` : '',
     item.acceptance && `Acceptance: ${item.acceptance}`,
+    ...(author ? assignmentOf(author) : []),
     item.answer && `Owner answer: ${item.answer}`, (item.dependsOn.length || item.verifies || item.replyTo) && taskInputs(pool, item),
     recent.facts.length && `Shared facts: ${JSON.stringify(recent)}`,
     item.continuation,

@@ -138,6 +138,30 @@ it('commits discoveries before completion and routes a question to one role whil
   expect(claim(pool, new Map()).attempt.prompt).toContain('Version 3');
 });
 
+it('gives a check everything its author was asked, with the later answer and correction', () => {
+  const pool = create('owner', '/project', { ...goal, tasks: [
+    { key: 'build', brief: 'Export CSV and JSON', acceptance: 'Both open in a spreadsheet', authority: 'Which library to use',
+      phases: [{ name: 'read', brief: 'List the formats' }, { name: 'write', brief: 'Keep the old file readable' }] },
+    { key: 'check', brief: 'Test the export', verifies: 'build' },
+  ] });
+  pool.tasks[0].linkedFinding = { id: 'dates', title: 'Dates lose the year', detail: 'See row 3' };
+  const report = (fields) => settle(pool, claim(pool, new Map()), JSON.stringify({ summary: 'Done', evidence: ['proof'], ...fields }));
+  report({ outcome: 'ready' });
+  report({ question: 'Keep CSV?' });
+  mutate(pool, 'squad.answer', { key: 'build', answer: 'Drop CSV' });
+  report({});
+  const first = claim(pool, new Map());
+  expect(first.attempt.prompt).toContain([
+    'Brief of build: Export CSV and JSON', 'Phase read of build: List the formats', 'Phase write of build: Keep the old file readable',
+    'Acceptance of build: Both open in a spreadsheet', 'build decides: Which library to use',
+    'Finding build addresses: {"id":"dates","title":"Dates lose the year","detail":"See row 3"}', 'Owner answer to build: Drop CSV',
+  ].join('\n'));
+  expect(first.attempt.prompt).not.toContain('Correction asked of');
+  settle(pool, first, JSON.stringify({ summary: 'Empty file', outcome: 'fail', evidence: ['output'] }));
+  report({});
+  expect(claim(pool, new Map()).attempt.prompt).toContain('Owner answer to build: Drop CSV\nCorrection asked of build: Empty file');
+});
+
 it('rejects a delayed reply from the previous attempt on the same machine', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'pool-'));
   const store = createPoolStore(dir);
